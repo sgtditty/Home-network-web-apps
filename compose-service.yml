@@ -1,15 +1,15 @@
-# Add this under 'services:' in the compose file in /root/paperclip. Change the folder, port and
-# command to match the app. Untested on this machine: the coder and QA must test it first.
+# Add this under 'services:' in the compose file in /root/paperclip.
+# Change the folder name and port to match the app. Untested on this machine:
+# the coder and QA must test it first. Packages, if any, live in the app's vendor folder.
   debt-app:
-    image: python:3.12-slim
+    image: python:3.14-slim
     user: "1000:1000"
     working_dir: /app
     environment:
-      - HOME=/tmp
-      - PYTHONUSERBASE=/tmp/pyuser
+      - PYTHONPATH=/app/vendor
     volumes:
       - /root/paperclip/data/docker-paperclip/apps/debt-snowball:/app
     ports:
       - "5100:5100"
-    command: sh -c "pip install --user --no-cache-dir -r requirements.txt && python app.py"
+    command: ["python", "app.py"]
     restart: unless-stopped

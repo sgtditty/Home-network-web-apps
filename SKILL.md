@@ -20,9 +20,9 @@ Make small personal web apps that the owner can open from any device at home, th
 1. **Bind to `0.0.0.0`**, never `127.0.0.1`. `127.0.0.1` means "this machine only" and is the most common reason the owner can't reach an app.
 2. **Keep it on the home network only.** Never expose it to the internet, never ask the owner to forward a router port. Say so in the README.
 3. **Store all data under `/paperclip/apps/<app-name>/data/`** (SQLite or JSON), never in a temp folder or the container's own filesystem.
-4. **Prefer few dependencies.** Python standard library or Flask with a pinned `requirements.txt`. Anything installed by hand inside the Paperclip container disappears if it's recreated.
+4. **Prefer no dependencies.** The Python standard library (a simple HTTP server and SQLite) is enough for a small app. If a third-party package is truly needed, keep it in a `vendor` folder inside the app folder and test it on the same Python version the container uses. Never install packages when the app starts. Anything installed by hand inside the Paperclip container disappears if it's recreated.
 5. **Don't write secrets or real data into the repo, tasks, or logs.** Use made-up data for demos and tests.
-6. **Provide a one-command start** (`./start.sh`) and a health check (a `/health` page that returns `ok`).
+6. **Provide a single, documented way to start the app** and a health check (a `/health` page that returns `ok`).
 7. **Add a backup.** A button or script that copies the data file to `/paperclip/backups/<app-name>/` with a date in the name.
 8. **Add a basic access control if the data is sensitive** (financial data counts): an optional PIN or password stored hashed, and a note that it protects against casual access only.
 
@@ -31,8 +31,7 @@ Make small personal web apps that the owner can open from any device at home, th
 ```
 /paperclip/apps/<app-name>/
   app.py            # server, listens on 0.0.0.0:<port>
-  requirements.txt  # pinned versions, or empty if stdlib only
-  start.sh
+  vendor/           # only if a third-party package is truly needed
   README.md         # how to start, port, URL, backup, known limits
   data/             # persistent data (SQLite or JSON)
   tests/
@@ -60,7 +59,7 @@ From the Debian host, ask the app's `/health` page for a response on port 5100, 
 | Data gone after restart | Data stored outside `/paperclip` | Move the data folder under `/paperclip/apps/<app>/data` |
 | Port already in use | Another app has it | Pick another port and record it |
 | Permission denied writing data | Folder owned by a different user | Make the folder writable by uid 1000 |
-| Module not found after recreate | Package installed by hand in the container | Put it in `requirements.txt` and install it on start |
+| Module not found after recreate | Package installed by hand in the container | Put it in the app's vendor folder |
 
 ## Output
 
