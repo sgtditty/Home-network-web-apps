@@ -41,7 +41,7 @@ Make small personal web apps that the owner can open from any device at home, th
 
 A background process started by hand inside Paperclip's container dies when the container restarts. The reliable option is a **separate small container**, managed by the owner with docker compose, that mounts the app folder and restarts automatically. Give the owner the compose snippet to add to the compose file under `/root/paperclip` (where Paperclip's compose file lives):
 
-The snippet is in `references/compose-service.yml` in this skill's folder. It defines a small Python container that mounts the app folder, publishes port 5100, runs as uid 1000, and restarts automatically.
+The snippet is in `compose-service.yml` in this skill's folder. It defines a small Python container that mounts the app folder, publishes port 5100, runs as uid 1000, and restarts automatically.
 
 Then the owner runs `docker compose up -d` from that folder. Change the folder name, port, and command to match the app. This snippet has not been tested on this machine, so the coder and QA should test it and fix it before the owner relies on it. The app folder is the same one the agents write to, so code changes need only `docker restart <container>`.
 
