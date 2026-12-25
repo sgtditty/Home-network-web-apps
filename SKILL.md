@@ -20,9 +20,9 @@ Make small personal web apps that the owner can open from any device at home, th
 1. **Bind to `0.0.0.0`**, never `127.0.0.1`. `127.0.0.1` means "this machine only" and is the most common reason the owner can't reach an app.
 2. **Keep it on the home network only.** Never expose it to the internet, never ask the owner to forward a router port. Say so in the README.
 3. **Store all data under `/paperclip/apps/<app-name>/data/`** (SQLite or JSON), never in a temp folder or the container's own filesystem.
-4. **Prefer few dependencies.** Python standard library or Flask with a pinned `requirements.txt`. Anything installed with apt or pip inside the Paperclip container disappears if it's recreated.
+4. **Prefer few dependencies.** Python standard library or Flask with a pinned `requirements.txt`. Anything installed by hand inside the Paperclip container disappears if it's recreated.
 5. **Don't write secrets or real data into the repo, tasks, or logs.** Use made-up data for demos and tests.
-6. **Provide a one-command start** (`./start.sh`) and a health check (`GET /health` returns `ok`).
+6. **Provide a one-command start** (`./start.sh`) and a health check (a `/health` page that returns `ok`).
 7. **Add a backup.** A button or script that copies the data file to `/paperclip/backups/<app-name>/` with a date in the name.
 8. **Add a basic access control if the data is sensitive** (financial data counts): an optional PIN or password stored hashed, and a note that it protects against casual access only.
 
@@ -40,34 +40,16 @@ Make small personal web apps that the owner can open from any device at home, th
 
 ## Running it so it survives restarts
 
-A background process started by hand inside Paperclip's container dies when the container restarts. The reliable option is a **separate small container**, managed by the owner with docker compose, that mounts the app folder and restarts automatically. Give the owner this snippet to add to the compose file (under `/root/paperclip`, where Paperclip's compose file lives):
+A background process started by hand inside Paperclip's container dies when the container restarts. The reliable option is a **separate small container**, managed by the owner with docker compose, that mounts the app folder and restarts automatically. Give the owner the compose snippet to add to the compose file under `/root/paperclip` (where Paperclip's compose file lives):
 
-```yaml
-  debt-app:
-    image: python:3.12-slim
-    user: "1000:1000"
-    working_dir: /app
-    environment:
-      - HOME=/tmp
-      - PYTHONUSERBASE=/tmp/pyuser
-    volumes:
-      - /root/paperclip/data/docker-paperclip/apps/debt-snowball:/app
-    ports:
-      - "5100:5100"
-    command: sh -c "pip install --user --no-cache-dir -r requirements.txt && python app.py"
-    restart: unless-stopped
-```
+The snippet is in `references/compose-service.yml` in this skill's folder. It defines a small Python container that mounts the app folder, publishes port 5100, runs as uid 1000, and restarts automatically.
 
 Then the owner runs `docker compose up -d` from that folder. Change the folder name, port, and command to match the app. This snippet has not been tested on this machine, so the coder and QA should test it and fix it before the owner relies on it. The app folder is the same one the agents write to, so code changes need only `docker restart <container>`.
 
 ## How to check it works
 
-From the Debian host:
-```
-curl -s http://localhost:5100/health
-ss -tlnp | grep 5100
-```
-`ss` should show `0.0.0.0:5100` or `*:5100`, not `127.0.0.1`. Then from another device on the network, open `http://10.0.0.105:5100`. Finally, restart the container and confirm the data is still there.
+From the Debian host, ask the app's `/health` page for a response on port 5100, and list the listening ports with `ss -tlnp`.
+`ss` should show `0.0.0.0:5100` or `*:5100`, not `127.0.0.1`. Then from another device on the network, open address 10.0.0.105 on port 5100 in a browser. Finally, restart the container and confirm the data is still there.
 
 ## Troubleshooting
 
